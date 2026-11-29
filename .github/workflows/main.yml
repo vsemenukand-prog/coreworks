@@ -14,13 +14,16 @@ jobs:
 
       - name: Распаковка архива
         run: |
-          unzip -o Coreworks_starter_0.1*.zip
-          # Если файлы распаковались в подпапку, переносим их в корень:
-          if [ ! -f "gradlew" ]; then
-            SUBDIR=$(find . -maxdepth 2 -name "gradlew" -printf "%h\n" | head -n 1)
-            cp -r "$SUBDIR"/* .
-            cp -r "$SUBDIR"/.[!.]* . 2>/dev/null || true
+          ZIP_FILE=$(find . -name "Coreworks_starter*.zip" | head -n 1)
+          mkdir -p temp_mod
+          unzip -o "$ZIP_FILE" -d temp_mod
+          GRADLE_DIR=$(find temp_mod -name "gradlew" -printf "%h\n" | head -n 1)
+          if [ -n "$GRADLE_DIR" ]; then
+            cp -r "$GRADLE_DIR"/* .
+          else
+            cp -r temp_mod/* .
           fi
+          rm -rf temp_mod
 
       - name: Установка Java
         uses: actions/setup-java@v4
