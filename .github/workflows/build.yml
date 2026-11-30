@@ -1,0 +1,43 @@
+name: Build Coreworks from ZIP
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Unpack ZIP archive
+        run: |
+          unzip -o .github/workflows/coreworks.zip -d project_dir
+          # Если внутри архива была корневая папка, поднимем файлы на уровень выше
+          if [ ! -f project_dir/build.gradle ] && [ -f project_dir/*/build.gradle ]; then
+            mv project_dir/*/* project_dir/ 2>/dev/null || true
+          fi
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Grant execute permission & Build
+        working-directory: ./project_dir
+        run: |
+          chmod +x gradlew
+          ./gradlew build
+
+      - name: Upload built JAR artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: coreworks-mod-jar
+          path: |
+            project_dir/build/libs/*.jar
+            !project_dir/build/libs/*-sources.jar
+            
