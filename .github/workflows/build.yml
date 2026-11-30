@@ -1,8 +1,9 @@
-name: Build Coreworks from ZIP
+name: Build Coreworks Forge 1.20.1
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ main, master, 1.20.1, Forge ]
+  pull_request:
   workflow_dispatch:
 
 jobs:
@@ -13,44 +14,21 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Unpack ZIP archive
-        run: |
-          ZIP_FILE=$(find .github/workflows -maxdepth 1 -iname "*.zip" | head -n 1)
-          if [ -z "$ZIP_FILE" ]; then
-            echo "В .github/workflows/ архив не найден!"
-            ls -la .github/workflows/
-            exit 1
-          fi
-          echo "Нашёл архив: $ZIP_FILE"
-          unzip -o "$ZIP_FILE" -d project_dir
-          if [ ! -f project_dir/build.gradle ]; then
-            FOUND_GRADLE=$(find project_dir -maxdepth 3 -name "build.gradle" | head -n 1)
-            if [ -n "$FOUND_GRADLE" ]; then
-              SRC_DIR=$(dirname "$FOUND_GRADLE")
-              mv "$SRC_DIR"/* project_dir/ 2>/dev/null || true
-            fi
-          fi
-
-      - name: Set up JDK 21
+      - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
-          java-version: '21'
+          java-version: '17'
           distribution: 'temurin'
 
-      - name: Setup modern Gradle 8.10.2
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.10.2'
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v3
 
-      - name: Build Mod
-        working-directory: ./project_dir
-        run: gradle build --no-daemon
+      - name: Build Mod JAR
+        run: gradle build
 
-      - name: Upload built JAR artifact
+      - name: Upload JAR artifact
         uses: actions/upload-artifact@v4
         with:
-          name: coreworks-mod-jar
-          path: |
-            project_dir/build/libs/*.jar
-            !project_dir/build/libs/*-sources.jar
-            
+          name: coreworks-forge-1.20.1
+          path: build/libs/*.jar
+          
