@@ -15,8 +15,14 @@ jobs:
 
       - name: Unpack ZIP archive
         run: |
-          unzip -o .github/workflows/coreworks.zip -d project_dir
-          # Если внутри архива была корневая папка, поднимем файлы на уровень выше
+          ZIP_FILE=$(find .github/workflows -maxdepth 1 -iname "*.zip" | head -n 1)
+          if [ -z "$ZIP_FILE" ]; then
+            echo "В .github/workflows/ архив не найден! Содержимое папки:"
+            ls -la .github/workflows/
+            exit 1
+          fi
+          echo "Нашёл архив: $ZIP_FILE"
+          unzip -o "$ZIP_FILE" -d project_dir
           if [ ! -f project_dir/build.gradle ] && [ -f project_dir/*/build.gradle ]; then
             mv project_dir/*/* project_dir/ 2>/dev/null || true
           fi
