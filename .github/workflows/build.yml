@@ -17,15 +17,20 @@ jobs:
         run: |
           ZIP_FILE=$(find .github/workflows -maxdepth 1 -iname "*.zip" | head -n 1)
           if [ -z "$ZIP_FILE" ]; then
-            echo "В .github/workflows/ архив не найден! Содержимое папки:"
+            echo "В .github/workflows/ архив не найден!"
             ls -la .github/workflows/
             exit 1
           fi
           echo "Нашёл архив: $ZIP_FILE"
           unzip -o "$ZIP_FILE" -d project_dir
-          if [ ! -f project_dir/build.gradle ] && [ -f project_dir/*/build.gradle ]; then
-            mv project_dir/*/* project_dir/ 2>/dev/null || true
+          if [ ! -f project_dir/build.gradle ]; then
+            FOUND_GRADLE=$(find project_dir -maxdepth 3 -name "build.gradle" | head -n 1)
+            if [ -n "$FOUND_GRADLE" ]; then
+              SRC_DIR=$(dirname "$FOUND_GRADLE")
+              mv "$SRC_DIR"/* project_dir/ 2>/dev/null || true
+            fi
           fi
+          ls -la project_dir
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
@@ -33,11 +38,17 @@ jobs:
           java-version: '21'
           distribution: 'temurin'
 
-      - name: Grant execute permission & Build
+      - name: Build with Gradlew or system Gradle
         working-directory: ./project_dir
         run: |
-          chmod +x gradlew
-          ./gradlew build
+          if [ -f "./gradlew" ]; then
+            chmod +x gradlew
+            ./gradlew build --no-daemon
+          else
+            echo "gradlew не найден в архиве, ставлю gradle через apt..."
+            sudo apt-get update -y && sudo apt-get install -y gradle
+            gradle build --no-daemon
+          fi
 
       - name: Upload built JAR artifact
         uses: actions/upload-artifact@v4
